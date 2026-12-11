@@ -2,6 +2,10 @@
 
 **Do compounds with the same annotated mechanism produce similar cellular profiles when the query compound is absent from training?**
 
+For **8 of 14 test queries**, the closest eligible reference shared the query’s annotated mechanism. The comparison excluded the same compound identity and every shared plate map. This small panel measures agreement with annotations. Similarity alone cannot establish a mechanism.
+
+[Inspect all 14 queries](results/retrieval_queries.csv) · [Explore the rankings](#inspect-the-queries-behind-the-mean) · [Run the benchmark](#quick-start)
+
 ## Why this project
 
 Cell Painting summarizes cellular appearance after a perturbation, such as a chemical treatment. Similar appearance can suggest a biological relationship between compounds, but it provides only indirect evidence about mechanism. This project examines that distinction using public profiles from A549, a human lung cancer-derived cell line, in the Library of Integrated Network-based Cellular Signatures (LINCS) experiment.
@@ -50,7 +54,7 @@ Average precision (AP) scores the ranking of relevant references for each query;
 
 ![Panel support, retrieval and model comparisons](results/benchmark.svg)
 
-These are small-sample, within-panel results. One changed test prediction moves accuracy by **7.14 percentage points**. The [report](results/report.md) and [metrics](results/metrics.json) give denominators and descriptive uncertainty; the difference between learned models does not establish superiority.
+The retrieval panel summarizes 14 queries after excluding shared compound identities and plate maps. One changed test prediction moves accuracy by **7.14 percentage points**. The [report](results/report.md) and [metrics](results/metrics.json) give denominators and descriptive uncertainty; the difference between learned models does not establish superiority.
 
 ### Inspect the queries behind the mean
 
