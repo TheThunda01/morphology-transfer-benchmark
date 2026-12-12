@@ -9,6 +9,7 @@ import html
 import json
 import math
 from pathlib import Path
+from string import Template
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {'eligible', 'no_references_after_exclusions', 'no_positive_references_after_exclusions', 'zero_query_vector'}
@@ -67,7 +68,60 @@ def load_results(directory: Path) -> tuple[list[dict], dict]:
     return queries, fingerprints
 
 
-def render(queries: list[dict], fingerprints: dict, output: Path) -> None:
+def page(fragment, caption, fingerprints, *, title, question, finding, table_title, help_text, headers, records):
+    """Embed an accessible table and a self-contained chart in the offline page."""
+    escape = html.escape
+    columns = ''.join(f'<th scope="col" role="columnheader">{escape(label)}</th>' for label in headers)
+    rows = []
+    for record in records:
+        if len(record) != len(headers):
+            raise ValueError('Every displayed value needs a column label')
+        cells = [f'<th scope="row" role="rowheader">{escape(str(record[0]))}</th>']
+        for label, value in zip(headers[1:], record[1:]):
+            cells.append(f'<td role="cell"><span class="label" aria-hidden="true">{escape(label)}</span>'
+                         f'<span>{escape(str(value))}</span></td>')
+        rows.append('          <tr role="row">' + ''.join(cells) + '</tr>')
+    template = Template(Path(__file__).with_name('explorer.html.in').read_text(encoding='utf-8'))
+    return template.substitute(
+        title=escape(title), question=escape(question), finding=escape(finding),
+        table_title=escape(table_title), help_text=escape(help_text), columns=columns,
+        rows='\n'.join(rows), fragment=fragment, caption=escape(caption),
+        hashes=escape(json.dumps(fingerprints, indent=2)),
+    )
+
+
+def overview(queries):
+    eligible = [row for row in queries if row['status'] == 'eligible']
+    matches = sum(row['top1_correct'] == 'True' for row in eligible)
+
+    def score(value):
+        return 'Not scored' if value == '' else f'{value:.5f}'
+
+    rows = []
+    for row in queries:
+        rows.append([
+            row['compound'], row['moa'], row['status'].replace('_', ' '),
+            f"{row['positive_reference_count']} / {row['reference_count']}",
+            score(row['average_precision']), score(row['random_ap_expectation']),
+            row['nearest_compound'] or 'Not scored',
+            {'True': 'Yes', 'False': 'No', '': 'Not scored'}[row['top1_correct']],
+        ])
+    finding = (f'For {matches} of {len(eligible)} scored queries, the closest reference shared the query annotation.'
+               if eligible else 'No query has a score for this split.')
+    return dict(
+        title='Morphology retrieval benchmark',
+        question='Which rankings exceed their random expectation?',
+        finding=finding + f' The table retains all {len(queries)} test queries.',
+        table_title='Results by query',
+        help_text=('Compare observed average precision (AP) with the expected AP under random ordering. '
+                   'Matching and total counts refer to the references retained for each query.'),
+        headers=['Compound', 'Annotation', 'Status', 'Matching / total', 'Observed AP',
+                 'Expected AP', 'Nearest compound', 'Top match'],
+        records=rows,
+    )
+
+
+def render(queries: list[dict], fingerprints: dict, output: Path, *, html_only: bool = False) -> None:
     import plotly
     import plotly.graph_objects as go
 
@@ -98,17 +152,12 @@ def render(queries: list[dict], fingerprints: dict, output: Path) -> None:
         'Own-identity and shared-plate-map exclusions remain in force. The random expectation is not a confidence interval or a biological null test. '
         'An annotation match does not demonstrate a molecular target or mechanism. Ineligible queries remain in the table and are not plotted as zero. '
         'The chart preserves saved query order and shows no classifier results; no model was refit.')
-    columns = ['compound', 'moa', 'reference_count', 'positive_reference_count', 'status', 'average_precision', 'random_ap_expectation', 'nearest_compound', 'top1_correct']
-    headers = ['Query compound', 'Annotation', 'References', 'Positive references', 'Status', 'AP', 'Random expected AP', 'Nearest compound', 'Top-1 match']
-    table = '<table><thead><tr>' + ''.join('<th>' + text + '</th>' for text in headers) + '</tr></thead><tbody>'
-    for row in queries:
-        table += '<tr>' + ''.join('<td>' + html.escape(f'{row[c]:.5f}' if isinstance(row[c], float) else ('Not scored' if row[c] == '' else str(row[c]))) + '</td>' for c in columns) + '</tr>'
-    table += '</tbody></table>'
     output.mkdir(parents=True, exist_ok=True)
     fragment = figure.to_html(full_html=False, include_plotlyjs=True, div_id='retrieval-query-explorer', config={'displaylogo': False, 'responsive': True})
-    content = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Morphology retrieval queries</title><style>body{font:16px/1.55 Arial,sans-serif;margin:24px auto;max-width:1250px;padding:0 20px;color:#20303c}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px;text-align:left;border-bottom:1px solid #ccd6df}pre{white-space:pre-wrap;font-size:12px}</style><h1>Inspect every retrieval query</h1><p>' + caption + '</p>' + fragment + '<h2>All query outcomes</h2>' + table + '<h2>Source fingerprints (LF-normalized SHA-256)</h2><pre>' + html.escape(json.dumps(fingerprints, indent=2)) + '</pre></html>'
+    content = page(fragment, caption, fingerprints, **overview(queries))
     (output / 'query-explorer.html').write_text(content, encoding='utf-8')
-    figure.write_image(str(output / 'query-explorer.png'), scale=1.5)
+    if not html_only:
+        figure.write_image(str(output / 'query-explorer.png'), scale=1.5)
     (output / 'source-manifest.json').write_text(json.dumps({'schema_version': 1, 'plotly_version': plotly.__version__, 'source_sha256_lf_normalized': fingerprints, 'queries': len(queries), 'eligible': len(eligible), 'scope': caption}, indent=2) + '\n', encoding='utf-8')
 
 
@@ -117,10 +166,11 @@ def main() -> None:
     parser.add_argument('--results-dir', type=Path, default=ROOT / 'results')
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'docs/figures/query-explorer')
     parser.add_argument('--check-only', action='store_true')
+    parser.add_argument('--html-only', action='store_true', help='Write the HTML and manifest without rendering a PNG')
     args = parser.parse_args()
     queries, fingerprints = load_results(args.results_dir)
     if not args.check_only:
-        render(queries, fingerprints, args.output_dir)
+        render(queries, fingerprints, args.output_dir, html_only=args.html_only)
     print(json.dumps({'queries': len(queries), 'eligible': sum(r['status'] == 'eligible' for r in queries), 'validated': True}))
 
 

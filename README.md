@@ -8,13 +8,13 @@ For **8 of 14 test queries**, the closest eligible reference shared the query’
 
 ## Why this project
 
-Cell Painting summarizes cellular appearance after a perturbation, such as a chemical treatment. Similar appearance can suggest a biological relationship between compounds, but it provides only indirect evidence about mechanism. This project examines that distinction using public profiles from A549, a human lung cancer-derived cell line, in the Library of Integrated Network-based Cellular Signatures (LINCS) experiment.
+[Cell Painting](https://github.com/broadinstitute/lincs-cell-painting/blob/061870127481dcd73c29df85ebcfddeac2ed0828/profiles/README.md) summarizes cellular appearance after a perturbation, such as a chemical treatment. Similar appearance can suggest a biological relationship between compounds, but it provides only indirect evidence about mechanism. This project examines that distinction using public profiles from A549, a human lung cancer-derived cell line, in the Library of Integrated Network-based Cellular Signatures (LINCS) experiment.
 
 Both retrieval and classification hold out compound identities. Retrieval also excludes references that share a plate map with the query.
 
 [Project background](docs/project-context.md) · [Biology and concepts](docs/biology-and-concepts.md)
 
-In [From biological measurements to better experiments](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md), this is a supporting study of fair comparison. It asks what a cellular-profile match supports when compound identities are withheld, keeping experimental structure and alternative explanations visible.
+The [source notes](docs/data-provenance.md#what-was-selected) explain why the benchmark uses the supplied dose category. The unit implied by the field name differs from the unit reported in the paper.
 
 ## What it does
 
@@ -54,13 +54,13 @@ Average precision (AP) scores the ranking of relevant references for each query;
 
 ![Panel support, retrieval and model comparisons](results/benchmark.svg)
 
-The retrieval panel summarizes 14 queries after excluding shared compound identities and plate maps. One changed test prediction moves accuracy by **7.14 percentage points**. The [report](results/report.md) and [metrics](results/metrics.json) give denominators and descriptive uncertainty; the difference between learned models does not establish superiority.
+In the [14 query rows](results/retrieval_queries.csv), 10 observed average precision (AP) scores exceed their own random-order expectation. That measures the ranking across all retained references. The top-1 count concerns only the nearest reference. Changing one top-1 outcome from incorrect to correct adds 1/14, or **7.14 percentage points**, to that match rate. The [report](results/report.md) and [metrics](results/metrics.json) give the denominators and describe the uncertainty around the model comparison.
 
 ### Inspect the queries behind the mean
 
 ![Observed and random-expected AP for each query](docs/figures/query-explorer/query-explorer.png)
 
-The [query explorer](docs/query-explorer.md) pairs each observed AP with the chance expectation for its own retained gallery. Hover reveals positive/total reference counts, annotation, nearest compound and top-1 outcome. Its HTML table preserves ineligible queries as explicitly unscored instead of zero. The builder checks test identities and denominators without changing the saved analysis.
+The [query explorer](docs/query-explorer.md) pairs observed AP with expected AP and shows the reference counts, nearest compound and annotation match for every query. Missing scores are labelled **Not scored**. The table is readable without hovering.
 
 ## Practical use and limitations
 
