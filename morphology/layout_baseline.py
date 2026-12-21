@@ -38,8 +38,13 @@ def evaluate(directory):
     assignments = read_rows(directory, "split_manifest.csv")
     if len(by_group) != len(audit) or len({r["group"] for r in assignments}) != len(assignments):
         raise ValueError("Group identity must be unique in each table")
+    eligible = {row["group"] for row in audit if row["status"] == "eligible"}
+    if {row["group"] for row in assignments} != eligible:
+        raise ValueError("Split manifest must contain all and only eligible groups")
     splits = {"train": [], "validation": [], "test": []}
     for row in assignments:
+        if row["split"] not in splits:
+            raise ValueError("Unknown split in the recorded manifest")
         item = by_group[row["group"]]
         if item["status"] != "eligible" or item["moa"] != row["moa"]:
             raise ValueError("Split and audit disagree about group eligibility or annotation")
@@ -63,6 +68,8 @@ def evaluate(directory):
             raise ValueError(f"Held-out groups differ for {name}")
         if any(ref[r["group"]]["actual"] != r["moa"] for r in test):
             raise ValueError(f"Held-out annotations differ for {name}")
+        if any(row["predicted"] not in classes for row in rows):
+            raise ValueError(f"Reference prediction outside the training classes for {name}")
         predictions[name] = [ref[r["group"]]["predicted"] for r in test]
     train_maps = {m for row in train for m in row["plate_maps"].split("|")}
     return {

@@ -31,6 +31,20 @@ class QueryExplorerTests(unittest.TestCase):
             writer.writeheader()
             writer.writerows(rows)
 
+    def test_offline_table_matches_the_saved_results(self):
+        queries, fingerprints = MODULE.load_results(ROOT / 'results')
+        summary = MODULE.overview(queries)
+        self.assertEqual(len(summary['records']), 14)
+        expected = MODULE.page('', '', fingerprints, **summary)
+        saved = (ROOT / 'docs/figures/query-explorer/query-explorer.html').read_text(encoding='utf-8')
+        self.assertEqual(saved.split('<section id="charts"')[0], expected.split('<section id="charts"')[0])
+        self.assertIn('<div class="chart" role="region"', saved)
+        self.assertIn('tabindex="0"', saved)
+        for digest in fingerprints.values():
+            self.assertIn(digest, saved)
+        summary['records'][0][0] = '<sample & label>'
+        self.assertIn('&lt;sample &amp; label&gt;', MODULE.page('', '', fingerprints, **summary))
+
     def test_reference_has_every_test_query(self):
         queries, hashes = MODULE.load_results(self.path)
         self.assertEqual(len(queries), 14)

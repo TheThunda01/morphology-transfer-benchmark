@@ -2,6 +2,8 @@
 
 The [interactive query explorer](figures/query-explorer/query-explorer.html) shows which compounds are above or below their own random-order expectation, with each query's reference counts available on hover. Download the HTML using GitHub's **Download raw file** control and open it locally. It includes its plotting library and works without a server or network connection.
 
+The table pairs observed and expected average precision (AP) with the number of retained references for every query. It also shows the nearest compound and whether its annotation matched. Select **Charts** to compare rankings. The labelled rows work without hovering.
+
 ![Per-query average precision and query-specific random expectation](figures/query-explorer/query-explorer.png)
 
 The open circle is the expected average precision of a completely random ordering of that query's retained gallery; the diamond is its observed cosine-retrieval AP. Connectors are comparisons, not uncertainty intervals. Hover identifies the annotation, positive/total reference denominator, nearest compound, top-1 outcome and identity. The HTML table retains **every** test query, including explicit unscored states.

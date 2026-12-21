@@ -30,7 +30,7 @@ Models remain fitted on training data; no refit uses validation or test labels. 
 
 ### Layout-only diagnostic
 
-The layout diagnostic joins the recorded group assignments to the compound audit. It encodes each observed plate map and well position as a separate indicator and fits a logistic regression with C = 1 on the 48 training groups. An unseen category contributes zero to the corresponding prediction. It scores the 14 test groups and checks that the frozen comparison models used those same groups and annotations. This measures the predictive value of the recorded layout categories on this split. [Scores and class counts](../examples/layout-baseline/scores.json) · [Comparison chart](../examples/layout-baseline/comparison.png)
+The layout diagnostic joins the recorded group assignments to the compound audit. It encodes each observed plate map and well position as a separate indicator and fits a logistic regression with C = 1 on the 48 training groups. The [indicator vocabulary](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.DictVectorizer.html) comes from training rows only. Unseen categories add no indicator. The audit requires exactly one assignment for every eligible group, including the 14 validation groups that remain outside this fit. A missing group or a prediction outside the training labels stops the comparison. It scores the 14 test groups and checks that the frozen comparison models used those same groups and annotations. This measures the predictive value of the recorded layout categories on this split. [Scores and class counts](../examples/layout-baseline/scores.json) · [Comparison chart](../examples/layout-baseline/comparison.png)
 
 ## Retrieval and denominators
 

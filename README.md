@@ -2,9 +2,19 @@
 
 Can you recognize a compound’s annotated mechanism from the appearance of cells exposed to it? This benchmark uses Cell Painting measurements from A549 cells, a human lung cancer cell line, to compare compounds the model has never seen with compounds in its training set.
 
+For **8 of 14 test queries**, the closest eligible reference shared the query’s annotated mechanism. The comparison excluded the same compound identity and every shared plate map. This small panel measures agreement with annotations. Similarity alone cannot establish a mechanism.
+
+[Inspect all 14 queries](results/retrieval_queries.csv) · [Explore the rankings](#inspect-the-queries-behind-the-mean) · [Run the benchmark](#quick-start)
+
 ## Why this project
 
-A close match can reflect the response of the cells or the arrangement of an experiment. The retrieval analysis asks whether similar profiles share an annotation after removing training examples from the same plate map. A companion classification experiment measures how much the plate map and well position can predict on their own. [Project background](docs/project-context.md) · [Biology and concepts](docs/biology-and-concepts.md) · [Portfolio guide](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md)
+[Cell Painting](https://github.com/broadinstitute/lincs-cell-painting/blob/061870127481dcd73c29df85ebcfddeac2ed0828/profiles/README.md) summarizes cellular appearance after a perturbation, such as a chemical treatment. Similar appearance can suggest a biological relationship between compounds, but it provides only indirect evidence about mechanism. This project examines that distinction using public profiles from A549, a human lung cancer-derived cell line, in the Library of Integrated Network-based Cellular Signatures (LINCS) experiment.
+
+Both retrieval and classification hold out compound identities. Retrieval also excludes references that share a plate map with the query. The [layout comparison](#how-much-can-plate-layout-predict-on-its-own) asks how much a classifier can predict from plate maps and well positions alone.
+
+[Project background](docs/project-context.md) · [Biology and concepts](docs/biology-and-concepts.md)
+
+The [source notes](docs/data-provenance.md#what-was-selected) explain why the benchmark uses the supplied dose category. The unit implied by the field name differs from the unit reported in the paper.
 
 ## What it does
 
@@ -44,7 +54,7 @@ Average precision (AP) scores the ranking of relevant references for each query;
 
 ![Panel support, retrieval and model comparisons](results/benchmark.svg)
 
-These are small-sample, within-panel results. One changed test prediction moves accuracy by **7.14 percentage points**. The [report](results/report.md) and [metrics](results/metrics.json) give denominators and descriptive uncertainty; the difference between learned models does not establish superiority.
+In the [14 query rows](results/retrieval_queries.csv), 10 observed average precision (AP) scores exceed their own random-order expectation. That measures the ranking across all retained references. The top-1 count concerns only the nearest reference. Changing one top-1 outcome from incorrect to correct adds 1/14, or **7.14 percentage points**, to that match rate. The [report](results/report.md) and [metrics](results/metrics.json) give the denominators and describe the uncertainty around the model comparison.
 
 ### How much can plate layout predict on its own?
 
@@ -52,7 +62,9 @@ Thirteen of the 14 test groups share a plate map with a training group. To measu
 
 ![Macro F1 on 14 groups, prior 0.050, layout only 0.095, morphology logistic 0.496 and morphology forest 0.490](examples/layout-baseline/comparison.png)
 
-The layout model correctly classified **1 of 14 groups**, compared with 3 for the prior and 7 for morphology logistic regression. Macro F1 weights each of the seven classes equally. This diagnostic measures one type of layout signal on a small panel. Batch effects can also enter through the measured cell features.
+The [scores and class counts](examples/layout-baseline/scores.json) show why the metric matters. The layout model classified **1 of 14 groups** correctly and the prior classified **3 of 14**. Yet the layout model had the higher macro F1. Accuracy counts correct groups. [Macro F1](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html) gives each of the seven classes equal weight, including the two represented by a single test group each.
+
+The morphology models classified 7 groups correctly with logistic regression and 8 with the random forest. The small test panel and the overlap in plate maps limit what these scores can establish about new experiments. Batch effects can also enter through the measured features.
 
 Run `python -m morphology.layout_baseline --output reproduced-results/layout` to reproduce the chart from the frozen assignments and group audit. The [score table](examples/layout-baseline/scores.json) includes class denominators.
 
@@ -60,7 +72,9 @@ Run `python -m morphology.layout_baseline --output reproduced-results/layout` to
 
 ![Observed and random-expected AP for each query](docs/figures/query-explorer/query-explorer.png)
 
-For binimetinib, six of 46 eligible reference groups shared its annotation. Its nearest reference was one of those six, and average precision reached 0.727, compared with 0.196 expected from random ordering. Taselisib had five same-annotation references among 47, yet its nearest reference carried a different annotation. These cases show why the identity and size of each query’s reference set matter. [Query rows](results/retrieval_queries.csv) · [Interactive query explorer](docs/query-explorer.md)
+The [query explorer](docs/query-explorer.md) pairs observed AP with expected AP and shows the reference counts, nearest compound and annotation match for every query. Missing scores are labelled **Not scored**. The table is readable without hovering.
+
+For binimetinib, six of 46 eligible reference groups shared its annotation. Its nearest reference was one of those six, and average precision reached 0.727, compared with 0.196 expected from random ordering. Taselisib had five same-annotation references among 47, yet its nearest reference carried a different annotation. These cases show why the identity and size of each query’s reference set matter. [Inspect the query rows](results/retrieval_queries.csv)
 
 ## Practical use and limitations
 
